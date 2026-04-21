@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Time Capsule - My Capsules</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="/" class="nav-brand">&#9203; Time Capsule</a>
+            <div class="nav-links">
+                <a th:href="@{/}" class="nav-link">Compose</a>
+                <a href="/capsules" class="nav-link active">My Capsules</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1>My Time Capsules</h1>
+            <p th:text="${capsules.size()} + ' capsule(s) sealed'">0 capsules</p>
+        </div>
+
+        <!-- Success Message -->
+        <div th:if="${successMessage}" class="alert-success">
+            &#10004; <span th:text="${successMessage}">Success!</span>
+        </div>
+
+        <!-- Empty State -->
+        <div th:if="${#lists.isEmpty(capsules)}" class="empty-state">
+            <div class="empty-icon">&#128237;</div>
+            <h2>No capsules yet</h2>
+            <p>Create your first time capsule!</p>
+            <a th:href="@{/}" class="btn">&#9993; Create a Capsule</a>
+        </div>
+
+        <!-- Capsule Cards -->
+        <div th:unless="${#lists.isEmpty(capsules)}" class="capsule-list">
+
+            <div th:each="cap : ${capsules}"
+                 th:classappend="${cap.unlocked} ? 'capsule-card--unlocked' : 'capsule-card--locked'"
+                 class="capsule-card">
+
+                <!-- Header: Author + Badge -->
+                <div class="card-top">
+                    <div class="author-info">
+                        <span class="avatar" th:text="${cap.author.substring(0,1).toUpperCase()}">A</span>
+                        <span class="author-name" th:text="${cap.author}">Author</span>
+                    </div>
+                    <span th:unless="${cap.unlocked}" class="badge locked">&#128274; LOCKED</span>
+                    <span th:if="${cap.unlocked}" class="badge unlocked">&#128275; UNLOCKED</span>
+                </div>
+
+                <!-- Body -->
+                <div class="card-body">
+
+                    <!-- Locked -->
+                    <div th:unless="${cap.unlocked}" class="locked-content">
+                        <div class="lock-icon">&#128272;</div>
+                        <p class="sealed-text">This message is sealed</p>
+                        <p class="date-info">Opens on <strong th:text="${cap.unlockDate}">2026-12-31</strong></p>
+                    </div>
+
+                    <!-- Unlocked -->
+                    <div th:if="${cap.unlocked}" class="unlocked-content">
+                        <p class="message-text" th:text="${cap.message}">Message</p>
+                        <p class="date-info open">Opened on <strong th:text="${cap.unlockDate}">2026-12-31</strong></p>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="card-bottom">
+                    <span class="created-date">
+                        Created <span th:text="${#temporals.format(cap.createdAt, 'MMM dd, yyyy')}">Jan 01</span>
+                    </span>
+                    <span class="capsule-id" th:text="'#' + ${cap.id}">#1</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating + Button -->
+        <a th:href="@{/}" class="fab" title="Create new capsule">+</a>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>Made with Spring Boot &bull; &copy; 2026 Time Capsule App</p>
+    </footer>
+
+</body>
+</html>

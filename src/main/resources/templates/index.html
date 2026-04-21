@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Time Capsule - Seal a Message</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-inner">
+            <a href="/" class="nav-brand">&#9203; Time Capsule</a>
+            <div class="nav-links">
+                <a href="/" class="nav-link active">Compose</a>
+                <a th:href="@{/capsules}" class="nav-link">My Capsules</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <!-- Hero -->
+        <div class="hero">
+            <h1>Write a Message to the Future</h1>
+            <p>Seal your thoughts in a time capsule. Choose a date, and your message stays locked until that day.</p>
+        </div>
+
+        <!-- Form -->
+        <div class="card">
+            <h2 class="card-title">&#9993; Compose Your Capsule</h2>
+
+            <form th:action="@{/capsules}" th:object="${capsule}" method="post" class="form">
+
+                <!-- Author -->
+                <div class="form-group">
+                    <label for="author">Your Name</label>
+                    <input type="text" id="author" th:field="*{author}" placeholder="e.g. Alex" maxlength="100" required="required"/>
+                    <div th:if="${#fields.hasErrors('author')}" class="error" th:errors="*{author}">Error</div>
+                </div>
+
+                <!-- Message -->
+                <div class="form-group">
+                    <div class="label-row">
+                        <label for="message">Your Message</label>
+                        <button type="button" id="btn-ai-toggle" class="btn-ai-small" title="Help me write this!">&#10024; AI Assist</button>
+                    </div>
+                    
+                    <!-- AI Tools Container (Hidden by default) -->
+                    <div id="ai-container" class="ai-container" style="display: none;">
+                        <input type="text" id="ai-prompt" placeholder="What should the AI write about? (e.g. My goals for 2030)" class="ai-input"/>
+                        <button type="button" id="btn-ai-generate" class="btn-ai-generate">Generate</button>
+                        <div id="ai-spinner" class="ai-spinner" style="display: none;"></div>
+                    </div>
+
+                    <textarea id="message" th:field="*{message}" placeholder="Write something for the future..." rows="5" required="required"></textarea>
+                    <div th:if="${#fields.hasErrors('message')}" class="error" th:errors="*{message}">Error</div>
+                </div>
+
+                <!-- Unlock Date -->
+                <div class="form-group">
+                    <label for="unlockDate">Unlock Date</label>
+                    <input type="date" id="unlockDate" th:field="*{unlockDate}" th:min="${minDate}" required="required"/>
+                    <small>Your capsule stays sealed until this date.</small>
+                    <div th:if="${#fields.hasErrors('unlockDate')}" class="error" th:errors="*{unlockDate}">Error</div>
+                </div>
+
+                <!-- Submit -->
+                <button type="submit" class="btn">&#128274; Seal This Capsule</button>
+            </form>
+        </div>
+
+        <!-- How It Works -->
+        <div class="steps-section">
+            <h2>How It Works</h2>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-num">1</div>
+                    <h3>&#9997; Write</h3>
+                    <p>Compose a message to your future self.</p>
+                </div>
+                <div class="step">
+                    <div class="step-num">2</div>
+                    <h3>&#128272; Seal</h3>
+                    <p>Pick a future date to lock it.</p>
+                </div>
+                <div class="step">
+                    <div class="step-num">3</div>
+                    <h3>&#127881; Reveal</h3>
+                    <p>When the date arrives, read your message!</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>Made with Spring Boot &bull; &copy; 2026 Time Capsule App</p>
+    </footer>
+
+    <!-- AI Generation Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const btnAiToggle = document.getElementById('btn-ai-toggle');
+            const aiContainer = document.getElementById('ai-container');
+            const btnAiGenerate = document.getElementById('btn-ai-generate');
+            const aiPrompt = document.getElementById('ai-prompt');
+            const messageArea = document.getElementById('message');
+            const aiSpinner = document.getElementById('ai-spinner');
+
+            // Toggle the AI prompt box
+            if(btnAiToggle) {
+                btnAiToggle.addEventListener('click', function() {
+                    if (aiContainer.style.display === 'none') {
+                        aiContainer.style.display = 'flex';
+                        aiPrompt.focus();
+                    } else {
+                        aiContainer.style.display = 'none';
+                    }
+                });
+            }
+
+            // Call the backend AI endpoint
+            if(btnAiGenerate) {
+                btnAiGenerate.addEventListener('click', async function() {
+                    const promptText = aiPrompt.value.trim();
+                    if(!promptText) {
+                        alert("Please enter a prompt for the AI!");
+                        return;
+                    }
+
+                    // Show spinner, disable button
+                    aiSpinner.style.display = 'block';
+                    btnAiGenerate.disabled = true;
+
+                    try {
+                        const response = await fetch('/api/ai/generate', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ prompt: promptText })
+                        });
+                        
+                        if(response.ok) {
+                            const data = await response.json();
+                            // Add the AI message to the text area
+                            messageArea.value = data.message;
+                        } else {
+                            alert("Failed to generate AI message.");
+                        }
+                    } catch (error) {
+                        alert("Error connecting to AI service.");
+                    } finally {
+                        aiSpinner.style.display = 'none';
+                        btnAiGenerate.disabled = false;
+                        aiContainer.style.display = 'none';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
